@@ -1,0 +1,24 @@
+name: Upload verified Foundry package
+on:
+  push:
+    branches: [release/0.6.0]
+    paths: [mimir-navigator-0.6.0.zip]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate files and upload to draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          unzip -tq mimir-navigator-0.6.0.zip
+          unzip -p mimir-navigator-0.6.0.zip mimir-navigator/module.json | cmp module.json -
+          jq -e '.id == "mimir-navigator" and .version == "0.6.0"' module.json
+          test "$(gh release view v0.6.0 --json isDraft --jq .isDraft)" = true
+          gh release upload v0.6.0 module.json mimir-navigator-0.6.0.zip
